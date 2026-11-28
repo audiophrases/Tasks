@@ -17,7 +17,7 @@ const GOOGLE_ENABLE_API = "https://console.cloud.google.com/apis/library/tasks.g
 const GOOGLE_PUBLISH = "https://console.cloud.google.com/auth/audience";
 const CLAUDE_CONNECTORS = "https://claude.ai/settings/connectors";
 
-const GOOGLE_STEPS = [
+export const GOOGLE_STEPS = [
   {
     title: "Create a project",
     url: "https://console.cloud.google.com/projectcreate",
@@ -45,9 +45,12 @@ const GOOGLE_STEPS = [
     lines: [
       "Under Publishing status, click Publish app, then Confirm. It should now say In production.",
       "Don't skip this: apps left in Testing stop working after 7 days.",
-      "Publish app greyed out? Open Branding (left menu), fill App name, User support email and",
-      "  Developer contact email (at the bottom), Save, and come back. Don't add a logo: that makes",
-      "  Google require a review.",
+      "Publish app greyed out? Google first wants a home page and a privacy policy:",
+      "  click Branding (left menu), fill in Application home page and Application",
+      "  privacy policy link (one public page can be both), add that page's domain under",
+      "  Authorized domains, check Developer contact email at the bottom, then Save.",
+      "  Come back here and refresh the page (F5). More help: MCP/README.md, step 1.4.",
+      "Don't add a logo: that makes Google require a review of your app.",
     ],
   },
   {
@@ -260,8 +263,10 @@ async function googleConsoleWalkthrough() {
   say(dim("  I'll open each Google Cloud page in your browser. Use the Google account whose Tasks you want."));
   say(dim("  On every page, check the project picker at the top left says claude-tasks."));
   for (const [i, s] of GOOGLE_STEPS.entries()) {
-    say(`\n  ${bold(`${"abcde"[i]}) ${s.title}`)}  ${dim(s.url)}`);
-    for (const line of s.lines) say(`     - ${line}`);
+    say(`\n  ${bold(`${"abcde"[i]}) ${s.title}`)}`);
+    say(`     ${dim(s.url)}`);
+    // A line starting with two spaces continues the bullet above it.
+    for (const line of s.lines) say(line.startsWith("  ") ? `       ${line.trimStart()}` : `     - ${line}`);
     openInBrowser(s.url);
     await ask(dim("     Press Enter when done... "));
   }

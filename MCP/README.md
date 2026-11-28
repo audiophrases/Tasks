@@ -30,6 +30,13 @@ The manual steps below do the same thing by hand.
    - Contact email: yours → accept → **Create**
 4. **Audience** → under *Publishing status* click **Publish app** → confirm.
    ⚠️ Important: if you leave it in *Testing*, Google expires the token every 7 days and the connector stops working.
+
+   **Publish app greyed out?** Google now requires a home page and a privacy policy before an external app can be published. Open **Branding** and fill in:
+   - **Application home page** and **Application privacy policy link**: one public page can be both. This repo publishes one at `https://audiophrases.github.io/Tasks/claude-tasks.html` (source: [docs/claude-tasks.html](../docs/claude-tasks.html)). If you copy this connector, host your own copy, for example on GitHub Pages.
+   - **Authorized domains**: the domain of that page, for example `audiophrases.github.io`. It becomes required once the links are filled in. You don't need to verify it to publish.
+   - **Developer contact information** at the bottom of the page.
+
+   Click **Save**, then refresh **Audience** and publish. Don't upload a logo, because that makes Google require a review of the app. The terms of service link can stay empty.
 5. **Clients** (or **Credentials → Create credentials → OAuth client ID**):
    - Application type: **Desktop app**, name: `claude-tasks` → **Create**
    - Copy the **Client ID** and **Client secret**.

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Claude Tasks: a private connector that lets Claude manage its owner's Google Tasks. Home page and privacy policy.">
+<title>Claude Tasks · Privacy policy</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root { --bg: #fbfaf7; --text: #1f1e1c; --muted: #5f5b54; --line: #e4e0d8; --accent: #2f6f4f; color-scheme: light; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161615; --text: #ecebe7; --muted: #a8a49c; --line: #2e2d2a; --accent: #7cc39c; color-scheme: dark; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 42rem; margin: 0 auto; padding: 48px 16px 64px; }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 .5rem; }
+  h2 { font-size: 1.3rem; margin: 2.5rem 0 .25rem; }
+  h3 { font-size: 1rem; margin: 1.75rem 0 .25rem; }
+  p, ul { margin: .5rem 0; }
+  ul { padding-left: 1.25rem; }
+  li + li { margin-top: .35rem; }
+  .lead { font-size: 1.1rem; color: var(--muted); }
+  .meta { color: var(--muted); font-size: .9rem; }
+  a { color: var(--accent); }
+  code { font: .88em ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+  footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Claude Tasks</h1>
+  <p class="lead">A private connector that lets Claude read and manage its owner's Google&nbsp;Tasks. It's a personal tool: it isn't offered to the public, and only its owner signs in to it.</p>
+
+  <h2 id="privacy">Privacy policy</h2>
+  <p class="meta">Effective 28 November 2026</p>
+
+  <h3>What it can access</h3>
+  <ul>
+    <li>Your Google Tasks task lists and tasks (titles, notes, due dates and completion status), through Google's <code>https://www.googleapis.com/auth/tasks</code> permission.</li>
+    <li>Nothing else. It can't see your Gmail, Drive, Calendar, contacts or profile.</li>
+  </ul>
+
+  <h3>How it uses that data</h3>
+  <ul>
+    <li>Only to do what you ask Claude to do: list, add, edit, complete or delete tasks and task lists.</li>
+    <li>The connector doesn't use your data for advertising, profiling or training AI models, and doesn't sell or share it.</li>
+    <li>Task details that Claude reads become part of your Claude conversation, which Anthropic handles under <a href="https://www.anthropic.com/legal/privacy">its privacy policy</a> and your Claude settings.</li>
+  </ul>
+
+  <h3>Where it's kept</h3>
+  <ul>
+    <li>Requests go through a small server (a Cloudflare Worker) controlled by the owner. It passes task data between Google and Claude and doesn't store it: there's no database and no logging of task content.</li>
+    <li>The Google sign-in credentials are kept as encrypted Cloudflare secrets. A short-lived access token is held in memory only.</li>
+  </ul>
+
+  <h3>Google API data</h3>
+  <p>Use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+  <h3>Removing access</h3>
+  <p>Remove <em>Claude Tasks</em> at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a> at any time to end its access. Removing the connector in Claude's settings stops Claude from using it.</p>
+
+  <h3>Contact</h3>
+  <p>For questions, use the support email shown on Google's sign-in screen for Claude Tasks.</p>
+
+  <footer>Claude Tasks is a personal project. It isn't made or endorsed by Google or Anthropic.</footer>
+</main>
+</body>
+</html>
