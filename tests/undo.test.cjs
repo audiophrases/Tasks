@@ -175,3 +175,18 @@ test('undo ignores held keys, open dialogs, IME composition and other shortcuts;
   h.keydown({ctrlKey:false,metaKey:true,key:'Z'});await tick();
   assert.equal(h.task('a').status,'needsAction');
 });
+
+test('deleting a list forgets its undo steps, reports it cannot be restored, and syncs after its pending edits',async()=>{
+  const h=await harness();
+  vm.runInContext(fs.readFileSync('docs/list-picker.js','utf8'),h.context);
+  await h.context.run(()=>h.context.patch(h.task('a'),{status:'completed'}));
+  h.eval("data.tasks.Other.push({id:'o',title:'O',status:'needsAction'});list='Other';render()");
+  await h.context.run(()=>h.context.patch(h.task('o'),{status:'completed'}));
+  await h.context.run(()=>h.context.deleteList('Other'));await tick();
+  assert.deepEqual(h.ids('data.lists'),['L']);assert.equal(h.eval('list'),'L');
+  assert.deepEqual(h.calls.slice(-2).map(call=>[call.method,call.path]),[['PATCH','/lists/Other/tasks/o'],['DELETE','/users/@me/lists/Other']]);
+  h.keydown();await tick();
+  assert.equal(h.messages.at(-1),'Deleted lists can’t be restored.');
+  h.keydown();await tick();
+  assert.equal(h.task('a').status,'needsAction','the step in the remaining list is still undoable');
+});

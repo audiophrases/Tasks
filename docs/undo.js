@@ -19,6 +19,14 @@ function recordUndo(entry) {
   if (undoHistory.length > UNDO_LIMIT) undoHistory.shift();
 }
 
+// A deleted list can't come back, so drop the actions that need it.
+function forgetUndoForList(id) {
+  const same = value => value && (value === id || remoteId(value) === remoteId(id));
+  for (let i = undoHistory.length - 1; i >= 0; i--) {
+    if (same(undoHistory[i].listId) || same(undoHistory[i].deletedListId)) undoHistory.splice(i, 1);
+  }
+}
+
 function recordPatchUndo(task, changes) {
   if (undoing) return;
   const keys = Object.keys(changes), last = undoHistory.at(-1);
@@ -111,8 +119,8 @@ function undoLastAction() {
   void run(async () => {
     const entry = undoHistory.pop(), previousList = list, previousSelected = selected;
     undoTypingField = null;
-    if (entry.kind === 'permanentDelete') {
-      notify('Permanently deleted tasks can’t be restored.');
+    if (entry.kind === 'permanentDelete' || entry.kind === 'deleteList') {
+      notify(entry.kind === 'deleteList' ? 'Deleted lists can’t be restored.' : 'Permanently deleted tasks can’t be restored.');
       return;
     }
     undoing = true;

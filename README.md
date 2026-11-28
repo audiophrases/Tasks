@@ -75,7 +75,7 @@ New tasks and subtasks start with an empty title when created with Enter, the su
 - Ctrl/Cmd + C: copy selected task titles in displayed order, separated by newlines; without a task selection, copy the whole focused task title; highlighted text copies normally
 - Plain click or Esc: clear the multiple task selection
 - Each task also has a Copy text button
-- Ctrl/Cmd + K: open list columns with task previews; Left/Right cycle lists, Up/Down scroll tasks, Enter opens the list, Esc cancels
+- Ctrl/Cmd + K: open list columns with task previews; Left/Right cycle lists, Up/Down scroll tasks, Enter opens the list, Delete (Mac: Cmd + Backspace) or the bin button in a list's heading deletes that list after a confirmation, Esc cancels. Deleting a list removes it and all its tasks from Google Tasks and can't be undone; Google's default list can't be deleted
 - N: focus new task field when not editing
 - ?: show shortcuts
 

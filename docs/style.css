@@ -105,3 +105,14 @@ textarea.title{display:block;resize:none;overflow:hidden;white-space:pre-wrap;ov
 .row.multi-selected{background:#dceaff;box-shadow:inset 0 0 0 2px #215bb5}
 .row.multi-selected .title{color:#000}
 #selectionstatus{margin:0 16px 8px;padding:9px 12px;border:1px solid #9cbbeb;border-radius:7px;background:#eaf2ff;color:#143e78;font-size:12px}
+.preview-heading{display:flex;align-items:flex-start;gap:8px}
+.preview-title{flex:1;min-width:0}
+.delete-list{display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;margin:-3px -8px 0 0;color:#000;opacity:.45;border-radius:8px}
+.delete-list svg{width:18px;height:18px}
+.list-choice:hover .delete-list,.list-choice:focus .delete-list{opacity:.8}
+.delete-list:hover,.delete-list:focus-visible{opacity:1;color:#a4241b;background:#ffffffcc}
+.confirm-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+dialog .cancel{padding:12px 18px;color:#303a36;background:#eef2ec}
+dialog .danger{padding:12px 18px;color:#fff;background:#a4241b}
+dialog .cancel:hover{background:#e2e8df}
+dialog .danger:hover{background:#861d16}

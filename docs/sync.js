@@ -100,6 +100,11 @@ function flushTitleSync(listId,id){
 }
 async function sendSyncOperation(op){
   if(op.kind==='createList')return api('/users/@me/lists','POST',{title:op.title});
+  if(op.kind==='deleteList'){
+    try{return await api('/users/@me/lists/'+encodeURIComponent(remoteId(op.listId)),'DELETE');}
+    catch(error){if(error.status!==404)throw error;} // An earlier attempt may already have deleted it.
+    return;
+  }
   const path='/lists/'+encodeURIComponent(remoteId(op.listId))+'/tasks';
   const query=new URLSearchParams();
   if(op.parent)query.set('parent',remoteId(op.parent));
