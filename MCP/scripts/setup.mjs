@@ -45,6 +45,9 @@ const GOOGLE_STEPS = [
     lines: [
       "Under Publishing status, click Publish app, then Confirm. It should now say In production.",
       "Don't skip this: apps left in Testing stop working after 7 days.",
+      "Publish app greyed out? Open Branding (left menu), fill App name, User support email and",
+      "  Developer contact email (at the bottom), Save, and come back. Don't add a logo: that makes",
+      "  Google require a review.",
     ],
   },
   {
