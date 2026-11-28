@@ -94,7 +94,11 @@ Click **Add**. Leave OAuth fields empty. Then in a chat, make sure the connector
 
 ## What Claude can do with it
 
-List, create, rename and delete task lists; list, add (several at once), edit, complete, delete tasks; clear completed tasks.
+- **Lists:** list, create, rename and delete them.
+- **Tasks:** list them in order with their subtasks; add tasks, several at once and with their subtasks; edit, complete and delete them; clear completed ones.
+- **Arranging:** move a task up or down, nest it under another task or take it out again, move it to another list, or reorder several tasks at once.
+
+After you change the code, run `setup.bat` again, or `npx wrangler deploy`, to update the server.
 
 ## Security notes
 

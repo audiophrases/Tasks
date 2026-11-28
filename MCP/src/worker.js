@@ -46,6 +46,49 @@ function normDue(due) {
   return /^\d{4}-\d{2}-\d{2}$/.test(due) ? `${due}T00:00:00.000Z` : due;
 }
 
+const enc = encodeURIComponent;
+
+// "?a=1&b=2" from the params that are set; "" if none.
+function qs(params) {
+  const s = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
+  return s ? `?${s}` : "";
+}
+
+// Cloudflare's free plan allows 50 outgoing requests per call; leave room for the token refresh and lookups.
+const MAX_WRITES = 45;
+
+const TASK_FIELDS = {
+  title: { type: "string" },
+  notes: { type: "string" },
+  due: { type: "string", description: "Due date, YYYY-MM-DD" },
+};
+
+// Google returns tasks unordered, with `position` ordering siblings. Rebuild what the Tasks app shows:
+// top-level tasks in order, each with its subtasks nested in order.
+function nestTasks(items) {
+  const bySibling = (x, y) => (x.position < y.position ? -1 : x.position > y.position ? 1 : 0);
+  const shown = new Set(items.map((t) => t.id));
+  const view = (t) => ({
+    id: t.id,
+    title: t.title,
+    notes: t.notes || undefined,
+    due: t.due?.slice(0, 10),
+    status: t.status,
+    // Only set when the parent isn't in this result (e.g. a hidden completed parent).
+    parent: t.parent && !shown.has(t.parent) ? t.parent : undefined,
+  });
+  const children = new Map();
+  const top = [];
+  for (const t of items) {
+    if (t.parent && shown.has(t.parent)) children.set(t.parent, [...(children.get(t.parent) || []), t]);
+    else top.push(t);
+  }
+  return top.sort(bySibling).map((t) => {
+    const subtasks = (children.get(t.id) || []).sort(bySibling).map(view);
+    return subtasks.length ? { ...view(t), subtasks } : view(t);
+  });
+}
+
 const TOOLS = [
   {
     name: "list_tasklists",
@@ -106,7 +149,7 @@ const TOOLS = [
   },
   {
     name: "list_tasks",
-    description: "List the tasks in a task list, in their displayed order.",
+    description: "List the tasks in a task list in the order Google Tasks shows them, with each task's subtasks nested under it.",
     inputSchema: {
       type: "object",
       properties: {
@@ -126,18 +169,19 @@ const TOOLS = [
           showHidden: String(!!a.show_completed),
           ...(pageToken ? { pageToken } : {}),
         });
-        const d = await gapi(env, "GET", `/lists/${encodeURIComponent(a.tasklist_id)}/tasks?${q}`);
-        for (const t of d.items || [])
-          out.push({ id: t.id, title: t.title, notes: t.notes, due: t.due, status: t.status, position: t.position, parent: t.parent });
+        const d = await gapi(env, "GET", `/lists/${enc(a.tasklist_id)}/tasks?${q}`);
+        out.push(...(d.items || []));
         pageToken = d.nextPageToken;
       } while (pageToken);
-      out.sort((x, y) => (x.position < y.position ? -1 : 1));
-      return out;
+      return nestTasks(out);
     },
   },
   {
     name: "add_tasks",
-    description: "Add one or more tasks to a list. They appear at the top of the list in the order given.",
+    description:
+      "Add tasks to a list, in the order given. They go at the top of the list unless you give previous. " +
+      "Give parent to add them as subtasks of an existing task, or give an item its own subtasks to create both at once. " +
+      `Google Tasks allows one level of subtasks. Up to ${MAX_WRITES} tasks (subtasks included) per call.`,
     inputSchema: {
       type: "object",
       properties: {
@@ -148,26 +192,47 @@ const TOOLS = [
           items: {
             type: "object",
             properties: {
-              title: { type: "string" },
-              notes: { type: "string" },
-              due: { type: "string", description: "Due date, YYYY-MM-DD" },
+              ...TASK_FIELDS,
+              subtasks: {
+                type: "array",
+                description: "Subtasks to create under this task, in order",
+                items: { type: "object", properties: TASK_FIELDS, required: ["title"] },
+              },
             },
             required: ["title"],
           },
         },
+        parent: { type: "string", description: "Task id: add the tasks as its subtasks" },
+        previous: { type: "string", description: "Id of a sibling task: place the new tasks right after it. Omit to put them first." },
       },
       required: ["tasklist_id", "tasks"],
     },
     run: async (env, a) => {
-      // New tasks go to the top, so insert in reverse to keep the given order.
+      const total = a.tasks.reduce((n, t) => n + 1 + (t.subtasks?.length || 0), 0);
+      if (total > MAX_WRITES) throw new Error(`That's ${total} tasks; add at most ${MAX_WRITES} per call.`);
+      if (a.parent && a.tasks.some((t) => t.subtasks?.length)) throw new Error("Google Tasks allows only one level of subtasks.");
+      const insert = (t, parent, previous) =>
+        gapi(env, "POST", `/lists/${enc(a.tasklist_id)}/tasks${qs({ parent, previous })}`, { title: t.title, notes: t.notes, due: normDue(t.due) });
+
+      // Each task goes right after the one before it, which keeps the given order.
       const created = [];
-      for (const t of [...a.tasks].reverse()) {
-        const r = await gapi(env, "POST", `/lists/${encodeURIComponent(a.tasklist_id)}/tasks`, {
-          title: t.title,
-          notes: t.notes,
-          due: normDue(t.due),
-        });
-        created.unshift({ id: r.id, title: r.title });
+      try {
+        let previous = a.previous;
+        for (const t of a.tasks) {
+          const r = await insert(t, a.parent, previous);
+          previous = r.id;
+          const item = { id: r.id, title: r.title };
+          created.push(item);
+          let previousSub;
+          for (const s of t.subtasks || []) {
+            const c = await insert(s, r.id, previousSub);
+            previousSub = c.id;
+            (item.subtasks ||= []).push({ id: c.id, title: c.title });
+          }
+        }
+      } catch (e) {
+        if (created.length) throw new Error(`${e.message}\nCreated before the error: ${JSON.stringify(created)}`);
+        throw e;
       }
       return created;
     },
@@ -197,7 +262,65 @@ const TOOLS = [
         if (!a.completed) patch.completed = null;
       }
       const t = await gapi(env, "PATCH", `/lists/${encodeURIComponent(a.tasklist_id)}/tasks/${encodeURIComponent(a.task_id)}`, patch);
-      return { id: t.id, title: t.title, status: t.status, due: t.due, notes: t.notes };
+      return { id: t.id, title: t.title, status: t.status, due: t.due?.slice(0, 10), notes: t.notes };
+    },
+  },
+  {
+    name: "move_task",
+    description:
+      "Move a task: change its position, make it a subtask of another task (or a top-level task again), or move it to another list. " +
+      "Its subtasks move with it. It goes right after previous, or first among its new siblings if previous is omitted.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tasklist_id: { type: "string", description: "The list the task is in now" },
+        task_id: { type: "string" },
+        parent: {
+          type: "string",
+          description: 'Task id to nest it under, or "" to make it a top-level task. Omit to keep its current parent (within the same list).',
+        },
+        previous: { type: "string", description: "Id of the sibling it should come right after. Omit to put it first." },
+        destination_tasklist_id: {
+          type: "string",
+          description: "Move it to this list. parent and previous then refer to tasks in that list; it becomes top-level unless parent is given.",
+        },
+      },
+      required: ["tasklist_id", "task_id"],
+    },
+    run: async (env, a) => {
+      const from = `/lists/${enc(a.tasklist_id)}/tasks/${enc(a.task_id)}`;
+      const toList = a.destination_tasklist_id && a.destination_tasklist_id !== a.tasklist_id ? a.destination_tasklist_id : undefined;
+      // Google's move makes a task top-level unless a parent is given, so look up the current parent to keep it.
+      const parent = a.parent ?? (toList ? undefined : (await gapi(env, "GET", from)).parent);
+      const t = await gapi(env, "POST", `${from}/move${qs({ parent, previous: a.previous, destinationTasklist: toList })}`);
+      return { id: t.id, title: t.title, tasklist_id: toList ?? a.tasklist_id, parent: t.parent ?? null };
+    },
+  },
+  {
+    name: "reorder_tasks",
+    description:
+      "Put sibling tasks (top-level tasks, or subtasks of the same parent) in a new order. List their ids in the order you want: " +
+      "they're placed one after another at the top, or right after the task given as after. Siblings you leave out keep their relative order. " +
+      `Up to ${MAX_WRITES} tasks per call.`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        tasklist_id: { type: "string" },
+        task_ids: { type: "array", minItems: 1, items: { type: "string" }, description: "Task ids in the new order" },
+        after: { type: "string", description: "Id of a sibling to place them after. Omit to start at the top." },
+      },
+      required: ["tasklist_id", "task_ids"],
+    },
+    run: async (env, a) => {
+      if (a.task_ids.length > MAX_WRITES) throw new Error(`Reorder at most ${MAX_WRITES} tasks per call.`);
+      const list = `/lists/${enc(a.tasklist_id)}/tasks`;
+      const { parent } = await gapi(env, "GET", `${list}/${enc(a.task_ids[0])}`);
+      let previous = a.after;
+      for (const id of a.task_ids) {
+        await gapi(env, "POST", `${list}/${enc(id)}/move${qs({ parent, previous })}`);
+        previous = id;
+      }
+      return { reordered: a.task_ids.length, parent: parent ?? null };
     },
   },
   {
@@ -242,8 +365,10 @@ async function handleRpc(msg, env) {
       return ok({
         protocolVersion: v,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "google-tasks", version: "1.0.0" },
-        instructions: "Manage the user's Google Tasks. Call list_tasklists first to find list ids.",
+        serverInfo: { name: "google-tasks", version: "1.1.0" },
+        instructions:
+          "Manage the user's Google Tasks. Call list_tasklists first to find list ids, then list_tasks to see a list's tasks " +
+          "in order with their subtasks. Google Tasks allows one level of subtasks.",
       });
     }
     case "ping":
