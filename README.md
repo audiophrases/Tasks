@@ -48,7 +48,7 @@ The status shows syncing, synced, or pending changes. A failed write pauses the 
 
 Run `node --check docs/app.js`, `node --check docs/auth.js`, and `node --test tests/auth.test.cjs`.
 
-Run the full regression suite with `node --test tests/*.test.cjs`.
+Run the full regression suite with `node --test tests/*.test.cjs`. `tests/mcp-worker.test.cjs` covers the Claude connector in `MCP/` against a mocked Google Tasks API.
 
 With Playwright and Chromium installed, run `node --test tests/browser-session.cjs` for saved-session restoration, temporary-outage recovery, and revoked-session login checks using mocked Google/backend responses. Set `TASKFLOW_BROWSER_CHANNELS=chrome` to use installed Chrome.
 

@@ -57,11 +57,39 @@ function qs(params) {
 // Cloudflare's free plan allows 50 outgoing requests per call; leave room for the token refresh and lookups.
 const MAX_WRITES = 45;
 
+// Google limits (https://developers.google.com/workspace/tasks/reference/rest/v1/tasks).
+const MAX_TITLE = 1024;
+const MAX_NOTES = 8192;
+
+const NOTES_DESCRIPTION = "The task's details: the free text the Google Tasks app shows under the title as \"Details\"";
+
 const TASK_FIELDS = {
   title: { type: "string" },
-  notes: { type: "string" },
+  notes: { type: "string", description: `${NOTES_DESCRIPTION}. Up to ${MAX_NOTES} characters.` },
   due: { type: "string", description: "Due date, YYYY-MM-DD" },
 };
+
+function checkLength(t) {
+  if (t.title?.length > MAX_TITLE) throw new Error(`Title is ${t.title.length} characters; Google allows at most ${MAX_TITLE}.`);
+  if (t.notes?.length > MAX_NOTES) throw new Error(`Details are ${t.notes.length} characters; Google allows at most ${MAX_NOTES}.`);
+}
+
+// Everything Google returns for a single task, without its internal fields.
+function taskDetails(t) {
+  return {
+    id: t.id,
+    title: t.title,
+    notes: t.notes,
+    due: t.due?.slice(0, 10),
+    status: t.status,
+    completed: t.completed,
+    parent: t.parent ?? null,
+    updated: t.updated,
+    links: t.links?.length ? t.links : undefined,
+    web_view_link: t.webViewLink,
+    assigned_from: t.assignmentInfo?.surfaceType,
+  };
+}
 
 // Google returns tasks unordered, with `position` ordering siblings. Rebuild what the Tasks app shows:
 // top-level tasks in order, each with its subtasks nested in order.
@@ -209,6 +237,7 @@ const TOOLS = [
     },
     run: async (env, a) => {
       const total = a.tasks.reduce((n, t) => n + 1 + (t.subtasks?.length || 0), 0);
+      for (const t of a.tasks) [t, ...(t.subtasks || [])].forEach(checkLength);
       if (total > MAX_WRITES) throw new Error(`That's ${total} tasks; add at most ${MAX_WRITES} per call.`);
       if (a.parent && a.tasks.some((t) => t.subtasks?.length)) throw new Error("Google Tasks allows only one level of subtasks.");
       const insert = (t, parent, previous) =>
@@ -238,30 +267,57 @@ const TOOLS = [
     },
   },
   {
+    name: "get_task",
+    description:
+      "Get one task or subtask with all of its details (notes), due date, status, parent and any links Google attached " +
+      "(for example the email or document it was created from).",
+    inputSchema: {
+      type: "object",
+      properties: { tasklist_id: { type: "string" }, task_id: { type: "string" } },
+      required: ["tasklist_id", "task_id"],
+    },
+    annotations: { readOnlyHint: true },
+    run: async (env, a) => taskDetails(await gapi(env, "GET", `/lists/${enc(a.tasklist_id)}/tasks/${enc(a.task_id)}`)),
+  },
+  {
     name: "update_task",
-    description: "Change a task's title, notes or due date, or mark it completed / not completed.",
+    description:
+      "Change one task or subtask: its title, details (notes) or due date, or mark it completed / not completed. " +
+      "notes replaces the existing details; append_notes adds text after them and keeps what's there. Fields you omit are left unchanged.",
     inputSchema: {
       type: "object",
       properties: {
         tasklist_id: { type: "string" },
         task_id: { type: "string" },
         title: { type: "string" },
-        notes: { type: "string" },
+        notes: { type: "string", description: `${NOTES_DESCRIPTION}. Replaces the existing details; "" clears them.` },
+        append_notes: {
+          type: "string",
+          description: "Text to add to the end of the existing details, on a new line. Use this to add details without losing the current ones.",
+        },
         due: { type: "string", description: "YYYY-MM-DD, or empty string to clear" },
         completed: { type: "boolean" },
       },
       required: ["tasklist_id", "task_id"],
     },
     run: async (env, a) => {
+      if (a.notes !== undefined && a.append_notes !== undefined) throw new Error("Give notes or append_notes, not both.");
+      const path = `/lists/${enc(a.tasklist_id)}/tasks/${enc(a.task_id)}`;
       const patch = {};
       if (a.title !== undefined) patch.title = a.title;
       if (a.notes !== undefined) patch.notes = a.notes;
+      if (a.append_notes) {
+        const { notes } = await gapi(env, "GET", path);
+        patch.notes = notes ? `${notes.replace(/\s+$/, "")}\n${a.append_notes}` : a.append_notes;
+      }
+      checkLength(patch);
       if (a.due !== undefined) patch.due = a.due === "" ? null : normDue(a.due);
       if (a.completed !== undefined) {
         patch.status = a.completed ? "completed" : "needsAction";
         if (!a.completed) patch.completed = null;
       }
-      const t = await gapi(env, "PATCH", `/lists/${encodeURIComponent(a.tasklist_id)}/tasks/${encodeURIComponent(a.task_id)}`, patch);
+      if (!Object.keys(patch).length) throw new Error("Nothing to change: give title, notes, append_notes, due or completed.");
+      const t = await gapi(env, "PATCH", path, patch);
       return { id: t.id, title: t.title, status: t.status, due: t.due?.slice(0, 10), notes: t.notes };
     },
   },
@@ -365,10 +421,11 @@ async function handleRpc(msg, env) {
       return ok({
         protocolVersion: v,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "google-tasks", version: "1.1.0" },
+        serverInfo: { name: "google-tasks", version: "1.2.0" },
         instructions:
           "Manage the user's Google Tasks. Call list_tasklists first to find list ids, then list_tasks to see a list's tasks " +
-          "in order with their subtasks. Google Tasks allows one level of subtasks.",
+          "in order with their subtasks. Google Tasks allows one level of subtasks. A task's \"Details\" in the Google Tasks app " +
+          "are its notes: set them with add_tasks or update_task (append_notes adds to them), and read one task's with get_task.",
       });
     }
     case "ping":

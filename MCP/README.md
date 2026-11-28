@@ -96,6 +96,7 @@ Click **Add**. Leave OAuth fields empty. Then in a chat, make sure the connector
 
 - **Lists:** list, create, rename and delete them.
 - **Tasks:** list them in order with their subtasks; add tasks, several at once and with their subtasks; edit, complete and delete them; clear completed ones.
+- **Details:** add details (Google's notes field) to any task or subtask when creating it or later, either replacing what's there or adding to the end, and read one task's details and attached links.
 - **Arranging:** move a task up or down, nest it under another task or take it out again, move it to another list, or reorder several tasks at once.
 
 After you change the code, run `setup.bat` again, or `npx wrangler deploy`, to update the server.
