@@ -1,3 +1,8 @@
 # Original local Sites checkout; GitHub Pages publishes docs/.
 /taskflow/
 /.taskflow-backend-deploy/
+
+# Google Tasks connector (MCP/): dependencies, local Wrangler state, local secrets
+node_modules/
+.wrangler/
+.dev.vars

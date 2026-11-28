@@ -4,6 +4,20 @@ A small private server (a Cloudflare Worker, free tier) that lets Claude read an
 
 **You need:** a computer with [Node.js](https://nodejs.org) (v18+), a Google account, a free Cloudflare account, and a paid Claude plan (custom connectors). About 30–45 minutes.
 
+## Quick setup (Windows)
+
+Double-click **`setup.bat`** in this folder. It:
+
+- signs you in to Cloudflare
+- opens each Google Cloud page below and tells you what to click
+- signs you in to Google
+- uploads the server and tests it
+- copies your connector URL to the clipboard
+
+Your Google secret and token are never shown on screen. You can run it again at any time: it keeps what's already set up, redeploys the latest code, and can give you a new URL if you lose yours. On macOS or Linux, run `npm install && node scripts/setup.mjs`.
+
+The manual steps below do the same thing by hand.
+
 ---
 
 ## 1. Google Cloud: allow access to Tasks
