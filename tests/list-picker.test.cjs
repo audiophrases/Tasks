@@ -14,8 +14,8 @@ function harness(){
   const key=(key,extra={})=>{let prevented=false;listeners.keydown({key,preventDefault(){prevented=true;},...extra});return prevented;};
   return {context,dialog,choices,elements,key};
 }
-test('Alt+L opens at the current list; arrows wrap and Enter opens and focuses the selection',()=>{
-  const h=harness();assert.equal(h.key('l',{altKey:true}),true);
+test('Ctrl+K opens at the current list; arrows wrap and Enter opens and focuses the selection',()=>{
+  const h=harness();assert.equal(h.key('k',{ctrlKey:true}),true);
   assert.equal(h.dialog.open,true);assert.equal(h.context.document.activeElement,h.choices[1]);
   assert.equal(h.key('ArrowRight'),true);assert.equal(h.context.document.activeElement,h.choices[0]);
   h.key('ArrowLeft');assert.equal(h.context.document.activeElement,h.choices[1]);
@@ -23,9 +23,15 @@ test('Alt+L opens at the current list; arrows wrap and Enter opens and focuses t
   h.key('Enter');assert.equal(h.context.list,'a');assert.equal(h.dialog.open,false);
   assert.equal(h.context.rendered,true);assert.equal(h.context.focusedTask,true);
 });
+test('Cmd+K also opens the picker; Alt+L and other K combinations are left alone',()=>{
+  for(const extra of [{altKey:true},{ctrlKey:true,shiftKey:true},{ctrlKey:true,altKey:true}]){
+    const h=harness();assert.equal(h.key(extra.altKey&&!extra.ctrlKey?'l':'k',extra),false);assert.equal(h.dialog.open,false);
+  }
+  const h=harness();assert.equal(h.key('k',{metaKey:true}),true);assert.equal(h.dialog.open,true);
+});
 test('picker does not interrupt another dialog or an in-flight task change',()=>{
-  const h=harness();h.context.busy=true;h.key('l',{altKey:true});assert.equal(h.dialog.open,false);
-  h.context.busy=false;h.elements['#modal'].open=true;h.key('l',{altKey:true});assert.equal(h.dialog.open,false);
+  const h=harness();h.context.busy=true;h.key('k',{ctrlKey:true});assert.equal(h.dialog.open,false);
+  h.context.busy=false;h.elements['#modal'].open=true;h.key('k',{ctrlKey:true});assert.equal(h.dialog.open,false);
 });
 
 test('columns preview real tasks and subtasks, excluding cleared and hidden completed tasks',()=>{
@@ -38,7 +44,7 @@ test('columns preview real tasks and subtasks, excluding cleared and hidden comp
   assert.equal(html.includes('Finished'),false);assert.equal(h.context.listTaskPreview('b'),'');
   h.context.showCompleted=true;
   assert.match(h.context.listTaskPreview('a'),/preview-completed/);
-  h.key('l',{altKey:true});
+  h.key('k',{ctrlKey:true});
   assert.match(h.elements['#listchoices'].innerHTML,/preview-heading/);
   assert.match(h.elements['#listchoices'].innerHTML,/Parent/);
 });

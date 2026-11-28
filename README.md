@@ -54,7 +54,7 @@ With Playwright and Chromium installed, run `node --test tests/browser-session.c
 
 With Playwright and Chromium installed, run `node --test tests/browser-shortcuts.cjs` for browser keyboard checks. `TASKFLOW_BROWSER_CHANNELS=chrome,msedge` selects installed Chrome and Edge; `TASKFLOW_TEST_URL` can target the published app. These checks keep Show completed off, edit an unfinished task or subtask, and reopen hidden completions in that group newest first. They verify the outgoing PATCH, restored row visibility, unchanged unrelated groups, and focus/caret preservation. Test tasks and Google API responses are isolated mocks; browser automation does not test operating-system keyboard interception or an authenticated Google write.
 
-The task board fills the available width, and task/subtask titles wrap and expand automatically as you type or change text size. The entire sidebar is collapsed by default; use the top-left menu button to open it. Task text size and help are directly available in the sidebar. Alt + L works with the sidebar hidden. The choice is saved in this browser. Cleared Google tasks are excluded from insertion and movement references; move arrows follow visible tasks.
+The task board fills the available width, and task/subtask titles wrap and expand automatically as you type or change text size. The entire sidebar is collapsed by default; use the top-left menu button to open it. Task text size and help are directly available in the sidebar. Ctrl/Cmd + K works with the sidebar hidden. The choice is saved in this browser. Cleared Google tasks are excluded from insertion and movement references; move arrows follow visible tasks.
 
 A top-level task named **Archive** (case insensitive) starts a grey section containing that task and every project below it. Projects appear indented under Archive and retain their original subtasks. Completed subtasks, including cleared ones, appear only when **Show completed** is selected. Archived project headings remain visible. This grouping is visual; Google parent relationships are preserved. Moving a project above Archive returns it to its own colored group. List previews follow the same rule.
 
@@ -75,7 +75,7 @@ New tasks and subtasks start with an empty title when created with Enter, the su
 - Ctrl/Cmd + C: copy selected task titles in displayed order, separated by newlines; without a task selection, copy the whole focused task title; highlighted text copies normally
 - Plain click or Esc: clear the multiple task selection
 - Each task also has a Copy text button
-- Alt + L: open list columns with task previews; Left/Right cycle lists, Up/Down scroll tasks, Enter opens the list, Esc cancels
+- Ctrl/Cmd + K: open list columns with task previews; Left/Right cycle lists, Up/Down scroll tasks, Enter opens the list, Esc cancels
 - N: focus new task field when not editing
 - ?: show shortcuts
 

@@ -34,7 +34,8 @@ $('#listpicker').onclick=event=>{
 };
 document.addEventListener('keydown',event=>{
   if(event.isComposing)return;
-  if(event.altKey&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&event.key.toLowerCase()==='l'){
+  // Ctrl/Cmd + K switches lists from anywhere, even while editing a task.
+  if((event.ctrlKey||event.metaKey)&&!event.altKey&&!event.shiftKey&&event.key.toLowerCase()==='k'){
     event.preventDefault();
     if(!event.repeat)openListPicker();
     return;
