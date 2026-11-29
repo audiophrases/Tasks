@@ -74,7 +74,17 @@ async function run(fn){
   }catch(error){notify(error.message);}
   finally{busy=false;}
 }
-async function patch(task,changes,options){recordPatchUndo(task,changes);Object.assign(task,changes);if(changes.status==='completed')task.completed=new Date().toISOString();else if(changes.status){delete task.completed;if(changes.status==='needsAction')task.hidden=false;}enqueueSync({kind:'patch',listId:list,id:task.id,changes:{...changes}},options);}
+// Subtasks still open under a task; Google completes these when the task is completed.
+function openSubtasks(task){return tasks().filter(item=>item.parent===task.id&&!item.deleted&&item.status!=='completed');}
+async function patch(task,changes,options){
+  const closing=changes.status==='completed'&&task.status!=='completed'?openSubtasks(task):[];
+  recordPatchUndo(task,changes,closing);Object.assign(task,changes);
+  if(changes.status==='completed'){
+    const now=Date.now();task.completed=new Date(now).toISOString();
+    // Google completes them on its side, so show it now rather than after the next refresh.
+    // A moment earlier, so reopening the latest completion picks the task itself first.
+    for(const child of closing){child.status='completed';child.completed=new Date(now-1).toISOString();}
+  }else if(changes.status){delete task.completed;if(changes.status==='needsAction')task.hidden=false;}enqueueSync({kind:'patch',listId:list,id:task.id,changes:{...changes}},options);}
 // Which task field a text box edits: 'title', 'notes' (details) or null.
 function textField(element){
   if(!element?.matches)return null;

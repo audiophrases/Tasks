@@ -31,7 +31,8 @@ function forgetUndoForList(id) {
   }
 }
 
-function recordPatchUndo(task, changes) {
+// closing: subtasks this change completes; Google won't reopen them with the task, so undo does.
+function recordPatchUndo(task, changes, closing = []) {
   if (undoing) return;
   const keys = Object.keys(changes), last = undoHistory.at(-1);
   if (keys.every(key => undoValue(task, key) === (key === 'notes' ? changes[key] ?? '' : changes[key]))) return;
@@ -41,7 +42,8 @@ function recordPatchUndo(task, changes) {
     if (last.before[field] === (changes[field] ?? '')) undoHistory.pop();
     return;
   }
-  recordUndo({kind:'patch', listId:list, id:task.id, before:Object.fromEntries(keys.map(key => [key, undoValue(task, key)]))});
+  recordUndo({kind:'patch', listId:list, id:task.id, before:Object.fromEntries(keys.map(key => [key, undoValue(task, key)])),
+    ...(closing.length ? {subtasks:closing.map(child => child.id)} : {})});
 }
 
 // Entries keep the IDs seen at the time; synced items may have Google IDs now.
@@ -102,6 +104,10 @@ async function applyUndo(entry) {
   if (entry.kind === 'patch') {
     task = undoTask(listId, entry.id);
     await patch(task, entry.before);
+    for (const id of entry.subtasks || []) {
+      const child = (data.tasks[listId] || []).find(item => item.id === id || item.id === remoteId(id));
+      if (child?.status === 'completed') await patch(child, {status:'needsAction'});
+    }
   } else if (entry.kind === 'move') {
     task = undoTask(listId, entry.id);
     await move(task, entry.parent && undoTask(listId, entry.parent).id, entry.previous && undoTask(listId, entry.previous).id);

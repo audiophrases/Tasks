@@ -51,8 +51,29 @@ test('Ctrl+Z reopens a completed task and syncs the reversal after the original 
   const event=h.keydown();await tick();
   assert.equal(event.defaultPrevented,true);
   assert.equal(h.task('a').status,'needsAction');assert.equal(h.eval('selected'),'a');
-  assert.deepEqual(h.calls.map(call=>call.body?.status),['completed','needsAction']);
+  // 'a' had an open subtask: Google completed it with 'a' but won't reopen it, so undo does.
+  assert.deepEqual(h.calls.map(call=>[call.path.split('/').at(-1),call.body?.status]),[['a','completed'],['a','needsAction'],['child','needsAction']]);
+  assert.equal(h.task('child').status,'needsAction');
   assert.equal(h.messages.at(-1),'Task reopened');
+});
+
+test('completing a task shows its open subtasks completed at once, with only the task sent to Google',async()=>{
+  const h=await harness();
+  h.eval("data.tasks.L.push({id:'done',title:'Done before',status:'completed',completed:'2026-01-01T00:00:00.000Z',parent:'a'})");
+  await h.context.run(()=>h.context.patch(h.task('a'),{status:'completed'}));
+  await tick();
+  assert.equal(h.task('child').status,'completed');
+  assert.ok(Date.parse(h.task('child').completed)<Date.parse(h.task('a').completed),'the task itself is the latest completion');
+  assert.equal(h.task('done').completed,'2026-01-01T00:00:00.000Z','earlier completions keep their time');
+  assert.deepEqual(h.calls.map(call=>[call.path.split('/').at(-1),call.body?.status]),[['a','completed']]);
+  assert.deepEqual(h.ids('visibleTasks()'),['b'],'the whole family disappears together');
+  // Undo reopens the task and the subtask that was open, not the one completed before.
+  h.keydown();await tick();
+  assert.equal(h.task('a').status,'needsAction');assert.equal(h.task('child').status,'needsAction');assert.equal(h.task('done').status,'completed');
+  // Reopening a task leaves its subtasks as they are, like Google.
+  await h.context.run(()=>h.context.patch(h.task('a'),{status:'completed'}));
+  await h.context.run(()=>h.context.patch(h.task('a'),{status:'needsAction'}));
+  assert.equal(h.task('child').status,'completed');
 });
 
 test('undo returns reordered and indented tasks to their previous parent and position',async()=>{

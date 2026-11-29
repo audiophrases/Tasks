@@ -48,7 +48,7 @@ The ignored local `taskflow/` checkout and deployment archive predate the GitHub
 
 With Remember me enabled, Taskflow saves the last workspace and selected list for that connection. Return visits show those tasks immediately, then check Google in the background. Pending edits take precedence over the cache. Signed-out visitors and new Google connections cannot load the previous connection's cache; signing out removes it. A clean focused task accepts refreshed data while retaining focus and its caret; unfinished text stays intact.
 
-Creating, editing, completing, moving and deleting tasks updates the interface immediately. Google writes run in order in the background, including when you switch lists. Background reads cannot replace newer edits or interrupt the active task editor.
+Creating, editing, completing, moving and deleting tasks updates the interface immediately. Completing a task also shows its open subtasks as completed at once, as Google does on its side; undo reopens the task and the subtasks that were open, and reopening a task leaves its subtasks as they are, like Google. Google writes run in order in the background, including when you switch lists. Background reads cannot replace newer edits or interrupt the active task editor.
 
 Task and subtask titles autosave after a 700 ms typing pause, without leaving the field or moving the cursor. Each edit is saved to the local outbox immediately; rapid typing is combined into the latest pending title update. Leaving the title or hiding the tab sends pending title edits sooner. Clearing a title saves an empty title, and IME input waits for composition to finish.
 
