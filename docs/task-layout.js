@@ -1,12 +1,16 @@
 function resizeTaskTitle(field){
   field.style.height='auto';
   field.style.height=field.scrollHeight+'px';
+  if(field.classList.contains('details')){
+    const style=getComputedStyle(field);
+    field.classList.toggle('clamped',field.scrollHeight>parseFloat(style.lineHeight)*2+parseFloat(style.paddingBottom)+1);
+  }
 }
 function resizeTaskTitles(){
-  document.querySelectorAll('textarea.title').forEach(resizeTaskTitle);
+  document.querySelectorAll('textarea.title,textarea.details').forEach(resizeTaskTitle);
 }
 document.querySelector('#tasks').addEventListener('input',event=>{
-  if(event.target.matches('textarea.title'))resizeTaskTitle(event.target);
+  if(event.target.matches('textarea.title,textarea.details'))resizeTaskTitle(event.target);
 });
 // Sidebar and viewport changes can alter line wrapping without changing text.
 let taskLayoutWidth=-1;

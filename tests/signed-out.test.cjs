@@ -86,7 +86,7 @@ test('Tab and Shift+Tab indent anywhere in the title and save pending edits',asy
   const row={dataset:{id:'t'}};
   for(const shiftKey of [false,true]){
     let prevented=false;
-    h.$('#tasks').onkeydown({key:'Tab',shiftKey,preventDefault(){prevented=true;},target:{value:'Edited title',selectionStart:7,matches:()=>true,closest:()=>row}});
+    h.$('#tasks').onkeydown({key:'Tab',shiftKey,preventDefault(){prevented=true;},target:{value:'Edited title',selectionStart:7,matches:s=>s.split(',').some(x=>['.title','textarea','textarea.title','input'].includes(x)),closest:()=>row}});
     await new Promise(resolve=>setImmediate(resolve));
     assert.equal(prevented,true);
   }
@@ -142,7 +142,7 @@ test('both the subtask button and Ctrl+Enter request an empty subtask',async()=>
   const row={dataset:{id:'p'}};
   h.$('#tasks').onclick({target:{closest:selector=>selector==='[data-action]'?{dataset:{action:'sub'}}:row}});
   await new Promise(resolve=>setImmediate(resolve));
-  h.$('#tasks').onkeydown({key:'Enter',ctrlKey:true,preventDefault(){},target:{value:'Parent',matches:()=>true,closest:()=>row}});
+  h.$('#tasks').onkeydown({key:'Enter',ctrlKey:true,preventDefault(){},target:{value:'Parent',matches:s=>s.split(',').some(x=>['.title','textarea','textarea.title','input'].includes(x)),closest:()=>row}});
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(calls.length,2);
   for(const args of calls){assert.equal(args[0],'');assert.equal(args[1],'p');assert.equal(args[3].allowEmpty,true);}
@@ -152,7 +152,7 @@ test('both the subtask button and Ctrl+Enter request an empty subtask',async()=>
 test('a delayed title change from a removed task cannot break the new focus',async()=>{
   const h=harness(true);await new Promise(resolve=>setImmediate(resolve));
   vm.runInContext("data.tasks.google=[{id:'next',title:'Next task'}]",h.context);
-  const input={value:'Title of the moved task',matches:()=>true,closest:()=>({dataset:{id:'removed'}})};
+  const input={value:'Title of the moved task',matches:s=>s.split(',').some(x=>['.title','textarea','textarea.title','input'].includes(x)),closest:()=>({dataset:{id:'removed'}})};
   assert.doesNotThrow(()=>h.$('#tasks').listeners.change({target:input}));
   assert.equal(vm.runInContext('tasks()[0].title',h.context),'Next task');
 });

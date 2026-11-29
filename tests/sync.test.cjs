@@ -23,7 +23,7 @@ function harness(storage=new Map()){
   return {context,calls,messages,storage,events,keydown,$,eval:source=>vm.runInContext(source,context),
     async advance(ms){now+=ms;for(const [id,timer] of timers)if(timer.at<=now){timers.delete(id);timer.fn();}await tick();},
     input(id,value,extra={}){
-      const target={value,selectionStart:value.length,selectionEnd:value.length,matches:()=>true,closest:()=>({dataset:{id}})};
+      const target={value,selectionStart:value.length,selectionEnd:value.length,matches:s=>s.split(',').some(x=>['.title','textarea','textarea.title','input'].includes(x)),closest:()=>({dataset:{id}})};
       context.document.activeElement=target;
       $('#tasks').listeners.input({target,...extra});
       return target;
@@ -70,6 +70,22 @@ test('typing bursts collapse to one latest title write and survive reloading bef
   await h.advance(699);assert.equal(h.calls.length,0);
   await h.advance(1);assert.equal(h.calls.length,1);assert.equal(h.calls[0].body.title,'One two three');
   h.calls[0].resolve({});await tick();
+});
+
+test('details typing collapses to one write and never merges into the title write',async()=>{
+  const h=harness();await tick();
+  const details=value=>{const target={value,selectionStart:value.length,selectionEnd:value.length,matches:s=>s.split(',').includes('.details'),closest:()=>({dataset:{id:'a'}})};h.$('#tasks').listeners.input({target});};
+  h.input('a','New title');
+  details('Line');await h.advance(200);
+  details('Line one');await h.advance(200);
+  details('Line one\nLine two');
+  assert.equal(h.eval('syncQueue.length'),2);
+  assert.equal(h.eval('tasks()[0].notes'),'Line one\nLine two');
+  await h.advance(700);
+  assert.equal(JSON.stringify(h.calls[0].body),JSON.stringify({title:'New title'}));
+  h.calls[0].resolve({});await tick();
+  assert.equal(JSON.stringify(h.calls[1].body),JSON.stringify({notes:'Line one\nLine two'}));
+  h.calls[1].resolve({});await tick();
 });
 
 test('new typing never mutates an in-flight title request or loses the newest text',async()=>{
@@ -139,7 +155,7 @@ test('Enter creates and syncs a focused blank sibling for tasks and subtasks',as
     if(parent)h.eval("tasks()[1].parent='a'");
     let prevented=false;
     h.$('#tasks').onkeydown({key:'Enter',preventDefault(){prevented=true;},target:{
-      value:'B',matches:()=>true,closest:()=>({dataset:{id:'b'}}),
+      value:'B',matches:s=>s.split(',').some(x=>['.title','textarea','textarea.title','input'].includes(x)),closest:()=>({dataset:{id:'b'}}),
     }});
     await tick();
     const created=h.eval('tasks()[2]');
@@ -331,7 +347,7 @@ test('a restored outbox takes precedence over the cached snapshot and does not r
 
 test('Google updates a clean focused cached title while preserving focus and caret',async()=>{
   const h=harness();await tick();h.eval('cacheVisible=true');
-  const input={value:'A',selectionStart:1,selectionEnd:1,matches:()=>true,
+  const input={value:'A',selectionStart:1,selectionEnd:1,matches:s=>s.split(',').some(x=>['.title','textarea','textarea.title','input'].includes(x)),
     closest:()=>({dataset:{id:'a'}})};
   let focused=false,caret;
   const refreshedInput={focus(){focused=true;},setSelectionRange(start,end){caret=[start,end];}};

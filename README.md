@@ -62,6 +62,8 @@ Run the full regression suite with `node --test tests/*.test.cjs`. `tests/mcp-wo
 
 With Playwright and Chromium installed, run `node --test tests/browser-session.cjs` for saved-session restoration, temporary-outage recovery, and revoked-session login checks using mocked Google/backend responses. Set `TASKFLOW_BROWSER_CHANNELS=chrome` to use installed Chrome.
 
+With Playwright and Chromium installed, run `node --test tests/browser-details.cjs` for adding, editing, clearing and undoing task details on desktop and phone.
+
 With Playwright and Chromium installed, run `node --test tests/browser-phone.cjs` for the phone layout (emulated Pixel 7), Chrome's installability check, and opening offline.
 
 With Playwright and Chromium installed, run `node --test tests/browser-shortcuts.cjs` for browser keyboard checks. `TASKFLOW_BROWSER_CHANNELS=chrome,msedge` selects installed Chrome and Edge; `TASKFLOW_TEST_URL` can target the published app. These checks keep Show completed off, edit an unfinished task or subtask, and reopen hidden completions in that group newest first. They verify the outgoing PATCH, restored row visibility, unchanged unrelated groups, and focus/caret preservation. Test tasks and Google API responses are isolated mocks; browser automation does not test operating-system keyboard interception or an authenticated Google write.
@@ -72,10 +74,15 @@ A top-level task named **Archive** (case insensitive) starts a grey section cont
 
 New tasks and subtasks start with an empty title when created with Enter, the subtask button, or Ctrl/Cmd + Enter. After restoring a session or signing in, the first visible task receives focus so Up/Down navigation and Enter work immediately. Empty lists focus the add field, where Enter creates the first blank task. Open dialogs and active editors keep their focus. The × action moves a task and its subtasks to the **Deleted** list, creating that list if necessary. Inside Deleted, the same × action or keyboard shortcut permanently deletes the task and its subtasks without confirmation. Taskflow uses Google's native list move when sending tasks to Deleted, preserving task details. Real cross-list moves still need verification with an authorized Google account.
 
+## Task details
+
+Details (Google Tasks' notes) appear under a task's title in smaller text, only on tasks that have them. While you're not editing them, they're cut to two lines and fade out; click or tap them to edit the whole text in place. Press Shift + Enter in a title, or use the details button (three lines) in the task's actions, to add details. In details, Enter starts a new line, ↑ at the start or Esc returns to the title, and ↓ at the end moves to the next task. Details save after a 700 ms pause like titles, and Ctrl/Cmd + Z undoes them. Clearing details removes them from Google; details left empty disappear when you leave the task. Copy and the list switcher's previews use titles only.
+
 ## Shortcuts
 
 - Enter: add next task
 - Ctrl/Cmd + Enter: add subtask
+- Shift + Enter: add or edit the task's details; Esc returns to the title
 - Tab / Shift + Tab anywhere in a task title: indent / outdent
 - Alt + Up / Down: reorder; subtasks move within their group and into the adjacent parent group at a boundary
 - Alt + Enter (or Ctrl/Cmd + Shift + Enter): complete / reopen the focused task

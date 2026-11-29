@@ -78,23 +78,26 @@ function restoreSyncDraft(remote){
   }
   return null;
 }
-function titleSyncOperation(operation){
-  return operation.kind==='patch'&&Object.keys(operation.changes).length===1&&Object.hasOwn(operation.changes,'title');
+// Typing in a title or the details: 'title' or 'notes', else null.
+function textSyncField(operation){
+  const keys=operation.kind==='patch'?Object.keys(operation.changes):[];
+  return keys.length===1&&(keys[0]==='title'||keys[0]==='notes')?keys[0]:null;
 }
 function enqueueSync(operation,{delay=0}={}){
   syncRevision++;
   const previous=syncQueue.at(-1);
   // Collapse typing bursts, but never change a request already sent to Google.
-  if(previous&&!previous.inFlight&&titleSyncOperation(operation)&&titleSyncOperation(previous)&&previous.id===operation.id&&previous.listId===operation.listId){
+  const field=textSyncField(operation);
+  if(previous&&!previous.inFlight&&field&&textSyncField(previous)===field&&previous.id===operation.id&&previous.listId===operation.listId){
     previous.changes={...operation.changes};
     previous.readyAt=delay?Date.now()+delay:0;
   }else syncQueue.push({...operation,...(delay?{readyAt:Date.now()+delay}:{})});
   saveSyncDraft();updateSyncStatus();
   void flushSync();
 }
-function flushTitleSync(listId,id){
+function flushTextSync(listId,id){
   for(const operation of syncQueue){
-    if(titleSyncOperation(operation)&&(!listId||operation.listId===listId)&&(!id||operation.id===id))delete operation.readyAt;
+    if(textSyncField(operation)&&(!listId||operation.listId===listId)&&(!id||operation.id===id))delete operation.readyAt;
   }
   void flushSync();
 }
@@ -175,9 +178,9 @@ async function retrySync(){
   syncFailure=null;updateSyncStatus();void flushSync();
 }
 window.addEventListener('beforeunload',event=>{
-  flushTitleSync();
+  flushTextSync();
   if(syncPending()){saveSyncDraft();event.preventDefault();event.returnValue='';}
 });
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='hidden')flushTitleSync();
+  if(document.visibilityState==='hidden')flushTextSync();
 });

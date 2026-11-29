@@ -33,7 +33,7 @@ async function harness(){
       for(const listener of listeners.keydown)listener(event);
       return event;
     },
-    type(id,value,extra={},field={matches:()=>true,closest:()=>({dataset:{id}})}){
+    type(id,value,extra={},field={matches:s=>s.split(',').some(x=>['.title','textarea','textarea.title','input'].includes(x)),closest:()=>({dataset:{id}})}){
       Object.assign(field,{value,selectionStart:value.length,selectionEnd:value.length});
       context.document.activeElement=field;
       const event={target:field,...extra};

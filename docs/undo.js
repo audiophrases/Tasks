@@ -7,14 +7,18 @@ function clearUndoHistory() {
   undoHistory.length = 0;
 }
 
-function titleUndo(entry) {
-  return entry?.kind === 'patch' && Object.keys(entry.before).join() === 'title';
+// Typing in a title or the details: 'title' or 'notes', else null.
+function textUndoField(entry) {
+  const keys = entry?.kind === 'patch' ? Object.keys(entry.before) : [];
+  return keys.length === 1 && (keys[0] === 'title' || keys[0] === 'notes') ? keys[0] : null;
 }
+// Missing details and empty details are the same; undo must send '' to clear them.
+const undoValue = (task, key) => key === 'notes' ? task.notes ?? '' : task[key];
 
 function recordUndo(entry) {
   if (undoing) return;
   // A field's own text undo applies only until another action is recorded.
-  if (!titleUndo(entry)) undoTypingField = null;
+  if (!textUndoField(entry)) undoTypingField = null;
   undoHistory.push(entry);
   if (undoHistory.length > UNDO_LIMIT) undoHistory.shift();
 }
@@ -30,13 +34,14 @@ function forgetUndoForList(id) {
 function recordPatchUndo(task, changes) {
   if (undoing) return;
   const keys = Object.keys(changes), last = undoHistory.at(-1);
-  if (keys.every(key => task[key] === changes[key])) return;
-  // Typing in one title is a single step; typing the original back cancels it.
-  if (keys.join() === 'title' && titleUndo(last) && last.listId === list && last.id === task.id) {
-    if (last.before.title === changes.title) undoHistory.pop();
+  if (keys.every(key => undoValue(task, key) === (key === 'notes' ? changes[key] ?? '' : changes[key]))) return;
+  // Typing in one title or details is a single step; typing the original back cancels it.
+  const field = keys.length === 1 && (keys[0] === 'title' || keys[0] === 'notes') ? keys[0] : null;
+  if (field && textUndoField(last) === field && last.listId === list && last.id === task.id) {
+    if (last.before[field] === (changes[field] ?? '')) undoHistory.pop();
     return;
   }
-  recordUndo({kind:'patch', listId:list, id:task.id, before:Object.fromEntries(keys.map(key => [key, task[key]]))});
+  recordUndo({kind:'patch', listId:list, id:task.id, before:Object.fromEntries(keys.map(key => [key, undoValue(task, key)]))});
 }
 
 // Entries keep the IDs seen at the time; synced items may have Google IDs now.
@@ -85,7 +90,7 @@ function undoMessage(entry) {
   if (entry.kind === 'add') return 'New task removed';
   if (entry.kind === 'delete') return 'Task restored';
   if ('status' in entry.before) return entry.before.status === 'completed' ? 'Task marked complete again' : 'Task reopened';
-  return 'Title restored';
+  return 'notes' in entry.before ? 'Details restored' : 'Title restored';
 }
 
 async function applyUndo(entry) {
