@@ -7,7 +7,7 @@ function harness(){
   const choices=['a','b'].map(id=>({dataset:{list:id},focus(){context.document.activeElement=this;},scrollIntoView(){}}));
   const dialog={open:false,querySelectorAll:()=>choices,showModal(){this.open=true;},close(){this.open=false;}};
   const first={focus(){context.focusedTask=true;}};
-  const elements={'#listpicker':dialog,'#listchoices':{},'#picklist':{},'#modal':{open:false,close(){this.open=false;}},
+  const elements={'#listpicker':dialog,'#listchoices':{},'#picklist':{},'#listswitch':{},'#modal':{open:false,close(){this.open=false;}},
     '#canceldeletelist':{focus(){context.document.activeElement=this;}},'#confirmdeletelist':{},'#okdeletelist':{focus(){context.document.activeElement=this;}}};
   context.$=s=>elements[s];
   // App services the delete flow uses; Google's default list is 'a'.

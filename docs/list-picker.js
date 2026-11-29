@@ -29,6 +29,7 @@ function choosePickerList(id){
   $('#listpicker').close();
   render();
   saveTaskCache();
+  if(typeof prefersTouch==='function'&&prefersTouch())return;
   const first=document.querySelector('.row .title');
   (first||$('#quick')).focus();
 }
@@ -74,6 +75,7 @@ function deleteList(id){
   focusListChoice(neighbor);
 }
 $('#picklist').onclick=openListPicker;
+$('#listswitch').onclick=openListPicker;
 $('#listpicker').onclick=event=>{
   const remove=event.target.closest('[data-delete-list]');
   if(remove){askDeleteList(remove.dataset.deleteList);return;}

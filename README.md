@@ -4,6 +4,16 @@ A small Google Tasks client with keyboard shortcuts, subtasks and drag reorderin
 
 Open https://audiophrases.github.io/Tasks/ and choose **Connect Google Tasks**, then **Continue with Google**.
 
+## Install on Android
+
+Open the app in Chrome on Android, then choose **Install** in Chrome's banner, **Install app** in the sidebar menu, or Chrome's ⋮ menu → **Add to home screen** / **Install app**. Taskflow then opens from its own home-screen icon, without the browser bar. Desktop Chrome and Edge can install it the same way.
+
+The service worker (`docs/sw.js`) loads files from the network first, so each online visit gets the current version. A saved copy is used only when the connection is off or slow (after 4 seconds), so the installed app still opens and shows tasks remembered with **Remember me**. Google and sign-in requests are never cached. The installed app shares Chrome's storage on Android, so a session saved in Chrome carries over.
+
+## Phones
+
+On screens up to 650 px wide the list fills the screen, and the list title stays at the top while you scroll. Tap the title to switch lists. Each task takes one line. Tap ⋯ to show its actions (copy, add subtask, indent or outdent, move up or down, delete), or tap the title to edit it with the same actions underneath. Touch screens get indent ⇥ and outdent ⇤ buttons in place of Tab and Shift + Tab, and hide the drag handle; use ↑ ↓ to reorder. The menu slides over the tasks, closes after you pick a list, and includes **New list**. Choosing a list or opening the app doesn't focus a task on touch screens, so the keyboard stays closed until you tap a title. Task text starts at 15 px on phones; change it in the menu.
+
 ## Google sign-in
 
 Taskflow reuses Pinplay's public client configuration from `https://api.pinplay.win/api/student/config` and the same Google Identity Services library. Both apps are served from `https://audiophrases.github.io`, so they share an authorized JavaScript origin. No client ID entry or new OAuth client is needed.
@@ -51,6 +61,8 @@ Run `node --check docs/app.js`, `node --check docs/auth.js`, and `node --test te
 Run the full regression suite with `node --test tests/*.test.cjs`. `tests/mcp-worker.test.cjs` covers the Claude connector in `MCP/` against a mocked Google Tasks API.
 
 With Playwright and Chromium installed, run `node --test tests/browser-session.cjs` for saved-session restoration, temporary-outage recovery, and revoked-session login checks using mocked Google/backend responses. Set `TASKFLOW_BROWSER_CHANNELS=chrome` to use installed Chrome.
+
+With Playwright and Chromium installed, run `node --test tests/browser-phone.cjs` for the phone layout (emulated Pixel 7), Chrome's installability check, and opening offline.
 
 With Playwright and Chromium installed, run `node --test tests/browser-shortcuts.cjs` for browser keyboard checks. `TASKFLOW_BROWSER_CHANNELS=chrome,msedge` selects installed Chrome and Edge; `TASKFLOW_TEST_URL` can target the published app. These checks keep Show completed off, edit an unfinished task or subtask, and reopen hidden completions in that group newest first. They verify the outgoing PATCH, restored row visibility, unchanged unrelated groups, and focus/caret preservation. Test tasks and Google API responses are isolated mocks; browser automation does not test operating-system keyboard interception or an authenticated Google write.
 
