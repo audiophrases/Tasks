@@ -12,7 +12,7 @@ The service worker (`docs/sw.js`) loads files from the network first, so each on
 
 ## Phones
 
-On screens up to 650 px wide the list fills the screen, and the list title stays at the top while you scroll. Tap the title to switch lists. Each task takes one line. Tap ⋯ to show its actions (copy, add subtask, indent or outdent, move up or down, delete), or tap the title to edit it with the same actions underneath. Touch screens get indent ⇥ and outdent ⇤ buttons in place of Tab and Shift + Tab, and hide the drag handle; use ↑ ↓ to reorder. The menu slides over the tasks, closes after you pick a list, and includes **New list**. Choosing a list or opening the app doesn't focus a task on touch screens, so the keyboard stays closed until you tap a title. Task text starts at 15 px on phones; change it in the menu.
+On screens up to 650 px wide the list fills the screen, and the list title stays at the top while you scroll. Tap the title to switch lists. Each task takes one line. Tap ⋯ to show its actions (copy, add subtask, indent or outdent, move up or down, delete), or tap the title to edit it with the same actions underneath. Touch screens get indent ⇥ and outdent ⇤ buttons in place of Tab and Shift + Tab. Drag a task by its ⠿ handle to move it (see Dragging). To make subtasks without a keyboard shortcut, tap a task's title and then ↳ under it: the keyboard stays open on the new subtask, Enter adds the next subtask, and Enter on an empty subtask turns it into a task. Moving a task with a button or by dragging doesn't open the keyboard. The menu slides over the tasks, closes after you pick a list, and includes **New list**. Choosing a list or opening the app doesn't focus a task on touch screens, so the keyboard stays closed until you tap a title. Task text starts at 15 px on phones; change it in the menu.
 
 ## Google sign-in
 
@@ -78,9 +78,13 @@ New tasks and subtasks start with an empty title when created with Enter, the su
 
 Details (Google Tasks' notes) appear under a task's title in smaller text, only on tasks that have them. While you're not editing them, they're cut to two lines and fade out; click or tap them to edit the whole text in place. Press Shift + Enter in a title, or use the details button (three lines) in the task's actions, to add details. In details, Enter starts a new line, ↑ at the start or Esc returns to the title, and ↓ at the end moves to the next task. Details save after a 700 ms pause like titles, and Ctrl/Cmd + Z undoes them. Clearing details removes them from Google; details left empty disappear when you leave the task. Copy and the list switcher's previews use titles only.
 
+## Dragging
+
+Drag a task by its ⠿ handle, with a finger or the mouse. Up and down reorders it; while dragging, move right to make it a subtask of the task above, or left to make it a task again. A line shows where it will land and at which level. Subtasks move with their task, and a task that has subtasks can't become a subtask (Google Tasks allows one level). Near the top or bottom of the screen the list scrolls. A drop where it started changes nothing, Esc cancels a mouse drag, and Ctrl/Cmd + Z undoes a move.
+
 ## Shortcuts
 
-- Enter: add next task
+- Enter: add next task; on an empty subtask, turn it into a task
 - Ctrl/Cmd + Enter: add subtask
 - Shift + Enter: add or edit the task's details; Esc returns to the title
 - Tab / Shift + Tab anywhere in a task title: indent / outdent

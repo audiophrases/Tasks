@@ -69,7 +69,9 @@ async function move(task, parent, previous) {
   else delete task.parent;
   items.splice(taskInsertionIndex(parent, previous), 0, task);
   if(token)enqueueSync({kind:'move',listId,id:task.id,parent,previous});
-  focus(task.id);
+  // On touch screens, focusing the title would open the keyboard; keep it only if you were typing.
+  if (typeof prefersTouch === 'function' && prefersTouch() && !document.activeElement?.matches?.('.title,.details')) { selected = task.id; render(); }
+  else focus(task.id);
 }
 
 async function reorder(task, direction) {

@@ -178,7 +178,7 @@ dialog .danger:hover{background:#861d16}
   .sidebar-settings #help{width:36px;height:36px}
 }
 /* Phones and tablets: drag needs a mouse, and the keyboard tip doesn't apply. */
-@media(max-width:650px) and (pointer:coarse){.grip{display:none}.row.child{padding-left:24px}}
+
 @media(hover:none) and (pointer:coarse){.tip{display:none}}
 
 /* Title and details share one text column; details appear only when a task has them. */
@@ -192,3 +192,25 @@ textarea.details.clamped:not(:focus){-webkit-mask-image:linear-gradient(#000 45%
 .completed .details,.archive-group .details{color:#666}
 .actions [data-action=details]{display:inline-grid;place-items:center}
 @media(max-width:650px){.actions [data-action=details] svg{width:19px;height:19px}}
+
+/* Drag by the handle: the task follows the pointer and a line shows where and at which level it lands. */
+.grip{touch-action:none;user-select:none;-webkit-user-select:none;padding:0;border-radius:6px}
+.grip:hover{background:none}
+body.task-dragging,body.task-dragging *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
+.row.drag-source{opacity:.3}
+.drag-ghost{position:fixed;z-index:20;margin:0!important;pointer-events:none;background:var(--group-bg,#fff);border:2px solid var(--group-color,#237044);border-radius:9px;box-shadow:0 12px 32px #13251e47;opacity:.96}
+.drag-ghost .actions,.drag-ghost .more{display:none!important}
+.drag-count{position:absolute;right:12px;bottom:6px;font-size:11px;font-weight:600;color:#333}
+.drop-indicator{position:fixed;z-index:21;height:3px;border-radius:2px;background:#000;pointer-events:none}
+.drop-indicator:before{content:'';position:absolute;left:-6px;top:-4px;width:11px;height:11px;box-sizing:border-box;border:2.5px solid #000;border-radius:50%;background:#fff}
+.drop-indicator[hidden]{display:none}
+/* Phones: a wide handle so a thumb can grab it. */
+@media(max-width:650px){
+  .row{padding-left:2px;gap:4px}
+  .row.child{padding-left:20px}
+  .row.child:before{left:5px}
+  .row>.grip{display:grid;place-items:center;width:26px;height:40px;font-size:17px;margin-top:calc((var(--task-font-size)*1.5 + 14px - 40px)/2);position:relative}
+  .row>.grip:after{content:'';position:absolute;inset:-4px -4px -4px -6px}
+  .row>.check{margin-right:4px}
+  .row>.task-text{flex:1 1 calc(100% - 120px)}
+}

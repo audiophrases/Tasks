@@ -59,7 +59,7 @@ test('phone layout and installable app',async t=>{
     await load();
     const row=id=>page.locator(`.row[data-id="${id}"]`);
     assert.equal(await row('b').locator('.actions').isVisible(),false);
-    assert.equal(await row('b').locator('.grip').isVisible(),false);
+    assert.equal(await row('b').locator('.grip').isVisible(),true,'drag handle shows on phones');
     const box=await row('b').boundingBox();
     assert.ok(box.height<60,`row height ${box.height}`);
     await row('b').locator('.more').tap();
